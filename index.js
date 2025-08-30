@@ -53,9 +53,9 @@ async function run() {
 
     // ------------------- Collections ------------------
 
-    const usersCollection = db.collection("users");
+    const branchesCollection = db.collection("users");
     const coursesCollection = db.collection("courses");
-    studentsCollection = db.collection("StudentsList");
+    const studentsCollection = db.collection("StudentsList");
 
     // ------------------- Token Verify ------------------
     //verify fb Token
@@ -78,7 +78,7 @@ async function run() {
       const adminEmail = req.decoded.email;
 
       if (adminEmail) {
-        const userFromDb = await usersCollection.findOne({ email: adminEmail });
+        const userFromDb = await branchesCollection.findOne({ email: adminEmail });
         if (userFromDb.role === "admin") {
           next();
         } else {
@@ -93,7 +93,7 @@ async function run() {
       const adminEmail = req.decoded.email;
 
       if (adminEmail) {
-        const userFromDb = await usersCollection.findOne({ email: adminEmail });
+        const userFromDb = await branchesCollection.findOne({ email: adminEmail });
         if (userFromDb.role === "member") {
           next();
         }
@@ -107,7 +107,7 @@ async function run() {
     // ------------------- ROUTES -------------------
 
     // post user info to db after user finish registration
-    app.post("/addUserInfo", async (req, res) => {
+    app.post("/allBranches", async (req, res) => {
       try {
         const {
           instituteName,
@@ -145,10 +145,10 @@ async function run() {
           institutePhoto,
           nationalIdPhoto,
           signaturePhoto,
-          role: "member",
+          status: "pending",
         };
         console.log(address);
-        const result = await usersCollection.insertOne(newUserInfo);
+        const result = await branchesCollection.insertOne(newUserInfo);
         res.status(201).json({
           message: "User information added successfully",
           insertedId: result.insertedId,
@@ -163,9 +163,9 @@ async function run() {
       }
     });
 
-    //get user info from db to show in the branch list
-    app.get("/allUserInfo", async (req, res) => {
-      const result = await usersCollection.find().toArray();
+    //get all requested branches info from db to show in admin approval section
+    app.get("/allBranches", async (req, res) => {
+      const result = await branchesCollection.find().toArray();
       res.send(result);
     });
     //get all course data from db
@@ -191,7 +191,7 @@ async function run() {
       const userEmail = req.query.email;
       console.log(userEmail);
       try {
-        const currentUserData = await usersCollection.findOne({
+        const currentUserData = await branchesCollection.findOne({
           email: userEmail,
         });
 
@@ -251,6 +251,21 @@ async function run() {
         .status(201)
         .json({ message: "Course added successfully!", course: result });
     });
+    //handle approve request from admin for branch approval
+    app.post('/approveBranch',async(req,res)=>{
+      const approvedBranchEmail = req.query.email
+      const result = await branchesCollection.updateOne({email:approvedBranchEmail},{$set:{status:'accepted'}})
+      res.send(result)
+
+    })
+    //handle approve request from admin for branch approval
+    app.post('/rejectBranch',async(req,res)=>{
+      const rejectedBranchEmail = req.query.email
+      const result = await branchesCollection.updateOne({email:rejectedBranchEmail},{$set:{status:'rejected'}})
+      res.send(result)
+
+    })
+
     /**
      * ==============================
      *   OnlineExam Routes
